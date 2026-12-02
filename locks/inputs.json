@@ -1,9 +1,9 @@
 {
   "api_database_sha256": "436860bce63a372992de906bea557cbc0f046fd1bd6abc0cd225839015ee5800",
   "jdk": {
-    "filename": "aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz",
-    "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz",
-    "sha256": "38ea3237e496258a103aa482a7733a08bef94572473625d47a2f5a9854948840",
+    "filename": "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+    "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+    "sha256": "2fdcd9dbbba6c80dfd9a96422ce6efefa6b84d2dfb04ff01e59e072872afe9d5",
     "license": "GPL-2.0-only WITH Classpath-exception-2.0"
   },
   "data": {
@@ -283,6 +283,7 @@
   "profiles": {
     "9.5.28": {
       "commit": "97ed571c957ff206409ad11f06f4e35ed4cc0208",
+      "source_epoch": 1792420295,
       "modules": {
         "assistant": {
           "url": "https://r8.googlesource.com/r8/+archive/97ed571c957ff206409ad11f06f4e35ed4cc0208/src/assistant.tar.gz",
@@ -322,6 +323,7 @@
     },
     "9.5.29": {
       "commit": "5a601911729a8d0aad8c41580cabed9126d0afc9",
+      "source_epoch": 1793702141,
       "modules": {
         "assistant": {
           "url": "https://r8.googlesource.com/r8/+archive/5a601911729a8d0aad8c41580cabed9126d0afc9/src/assistant.tar.gz",
