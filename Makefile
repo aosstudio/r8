@@ -1,13 +1,12 @@
 PYTHON ?= python3
+BUILD_COMMON_PYTHON := $(abspath build-common/python)
 export PYTHON
+export PYTHONPATH := $(BUILD_COMMON_PYTHON)$(if $(PYTHONPATH),:$(PYTHONPATH))
+export PYTHONDONTWRITEBYTECODE := 1
 
 .PHONY: check fetch build verify
 
-check:
-	shellcheck scripts/*.sh
-	$(PYTHON) -m ruff format --check scripts
-	$(PYTHON) -m ruff check scripts
-	$(PYTHON) -m mypy --strict scripts/*.py
+check: check-scripts
 	$(PYTHON) -m json.tool locks/inputs.json >/dev/null
 
 fetch:
@@ -20,3 +19,6 @@ build:
 
 verify:
 	flock --shared out/build.lock bash scripts/verify.sh
+
+check-scripts: export MYPYPATH := $(BUILD_COMMON_PYTHON)$(if $(MYPYPATH),:$(MYPYPATH))
+include build-common/mk/check.mk

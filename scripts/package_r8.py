@@ -1,5 +1,7 @@
 """Assemble the standalone CLI or the AGP-compatible R8 archive."""
 
+from datetime import UTC, datetime
+from gzip import GzipFile
 from hashlib import sha256
 import json
 import os
@@ -8,7 +10,8 @@ import re
 import shutil
 import subprocess
 import sys
-from zipfile import ZIP_DEFLATED, ZipFile
+import tarfile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from inputs import CACHE, JDK, Lock, load_lock
 
@@ -24,23 +27,51 @@ KOTLIN_SERVICE = (
 )
 
 
+def write_jar_entry(jar: ZipFile, name: str, data: bytes, stamp: datetime) -> None:
+    info = ZipInfo(
+        name,
+        (stamp.year, stamp.month, stamp.day, stamp.hour, stamp.minute, stamp.second),
+    )
+    info.create_system = 3
+    info.external_attr = 0o100644 << 16
+    jar.writestr(info, data, compress_type=ZIP_DEFLATED)
+
+
+def tar_metadata(info: tarfile.TarInfo, epoch: int) -> tarfile.TarInfo:
+    info.uid = info.gid = 0
+    info.uname = info.gname = ""
+    info.mtime = epoch
+    info.mode = 0o755 if info.isdir() or info.mode & 0o111 else 0o644
+    return info
+
+
 def source_jar(version: str, lock: Lock) -> Path:
     path = Path(f"r8-{version}.jar")
+    stamp = datetime.fromtimestamp(lock["profiles"][version]["source_epoch"], UTC)
     with (
-        ZipFile(path, "w", ZIP_DEFLATED) as jar,
+        ZipFile(path, "w") as jar,
         ZipFile(CACHE / "data" / lock["data"]["filename"]) as upstream,
     ):
         data = upstream.read(DATABASE)
         if sha256(data).hexdigest() != lock["api_database_sha256"]:
             raise ValueError("The upstream API database changed")
-        jar.writestr(DATABASE, data)
-        jar.writestr("META-INF/aosstudio/r8/LICENSE", upstream.read("LICENSE"))
+        write_jar_entry(jar, DATABASE, data, stamp)
+        write_jar_entry(
+            jar, "META-INF/aosstudio/r8/LICENSE", upstream.read("LICENSE"), stamp
+        )
         for name in ("LICENSE", "LIBRARY-LICENSE"):
-            jar.write(CACHE / version / name, f"META-INF/aosstudio/r8/{name}.upstream")
+            write_jar_entry(
+                jar,
+                f"META-INF/aosstudio/r8/{name}.upstream",
+                (CACHE / version / name).read_bytes(),
+                stamp,
+            )
         for root in (Path("classes"), Path("source/main/resources")):
             for file in sorted(root.rglob("*")):
                 if file.is_file():
-                    jar.write(file, file.relative_to(root))
+                    write_jar_entry(
+                        jar, file.relative_to(root).as_posix(), file.read_bytes(), stamp
+                    )
     return path
 
 
@@ -79,15 +110,22 @@ def standalone(version: str, source: Path, lock: Lock, dist: Path) -> None:
         )
         + "\n"
     )
-    subprocess.run(
-        ["tar", "-czf", dist / f"{package.name}.tar.gz", package], check=True
-    )
+    epoch = lock["profiles"][version]["source_epoch"]
+    with (
+        (dist / f"{package.name}.tar.gz").open("wb") as stream,
+        GzipFile(
+            filename="", mode="wb", fileobj=stream, mtime=0, compresslevel=6
+        ) as gzip,
+        tarfile.open(fileobj=gzip, mode="w|", format=tarfile.GNU_FORMAT) as archive,
+    ):
+        archive.add(package, filter=lambda info: tar_metadata(info, epoch))
 
 
 def relocate(version: str, source: Path, lock: Lock, dist: Path) -> None:
     deps = Path("deps.jar")
     entries: set[str] = set()
-    with ZipFile(deps, "w", ZIP_DEFLATED) as jar:
+    stamp = datetime.fromtimestamp(lock["profiles"][version]["source_epoch"], UTC)
+    with ZipFile(deps, "w") as jar:
         for entry in lock["runtime"]:
             with ZipFile(CACHE / "runtime" / entry["filename"]) as library:
                 for name in sorted(library.namelist()):
@@ -98,7 +136,7 @@ def relocate(version: str, source: Path, lock: Lock, dist: Path) -> None:
                     if name.endswith("module-info.class"):
                         continue
                     if name.endswith(".class") or name == KOTLIN_SERVICE:
-                        jar.writestr(name, library.read(name))
+                        write_jar_entry(jar, name, library.read(name), stamp)
                         entries.add(name)
 
     build_rules = (CACHE / version / "build.gradle.kts").read_text()
@@ -128,6 +166,8 @@ def relocate(version: str, source: Path, lock: Lock, dist: Path) -> None:
             str(JDK / "bin/java"),
             "-Xmx6g",
             "-Djava.io.tmpdir=tmp",
+            # The relocator converts its fixed epoch using the JVM's timezone.
+            "-Duser.timezone=UTC",
             "-cp",
             classpath,
             "com.android.tools.r8.relocator.RelocatorCommandLine",

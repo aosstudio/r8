@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -46,35 +47,25 @@ jobs:
           name: aosstudio-r8
           path: out/dist
 
-      - name: Publish nightly release
+      - name: Prepare Nightly assets
+        id: nightly
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
           shopt -s nullglob
-          assets=(out/dist/*.tar.gz out/dist/*-agp.jar)
-          test "${#assets[@]}" -gt 0
-          for asset in "${assets[@]}"; do
+          packages=(out/dist/aosstudio-r8-*.tar.gz out/dist/aosstudio-r8-*-agp.jar)
+          test "${#packages[@]}" -gt 0
+          assets=()
+          for asset in "${packages[@]}"; do
             test -s "$asset"
+            nightly="out/dist/aosstudio-r8-nightly-${asset#out/dist/aosstudio-r8-}"
+            mv -- "$asset" "$nightly"
+            assets+=("$nightly")
           done
+          printf '%s\n' 'assets<<EOF' "${assets[@]}" 'EOF' >> "$GITHUB_OUTPUT"
 
-          tag=latest
-          ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
-            --jq '.[] | select(.ref == "refs/tags/latest") | .ref')
-          if [[ -n "$ref" ]]; then
-            gh api --silent --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" \
-              -f "sha=$GITHUB_SHA" -F force=true
-          else
-            gh api --silent --method POST "repos/$GH_REPO/git/refs" \
-              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA"
-          fi
-
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "${assets[@]}" --clobber
-            gh release edit "$tag" --draft=false --prerelease --latest=false \
-              --title 'Nightly build' --notes ''
-          else
-            gh release create "$tag" "${assets[@]}" --verify-tag --prerelease --latest=false \
-              --title 'Nightly build' --notes ''
-          fi
+      - name: Publish Nightly release
+        uses: aosstudio/build-common/actions/publish-nightly@ab761ec845b8f3f53558e25462e55ee77c2f4505
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          assets: ${{ steps.nightly.outputs.assets }}
