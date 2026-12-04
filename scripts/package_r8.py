@@ -3,7 +3,6 @@
 from datetime import UTC, datetime
 from gzip import GzipFile
 from hashlib import sha256
-import json
 import os
 from pathlib import Path
 import re
@@ -99,17 +98,6 @@ def standalone(version: str, source: Path, lock: Lock, dist: Path) -> None:
         launcher.chmod(0o755)
     for name in ("LICENSE", "LIBRARY-LICENSE"):
         shutil.copyfile(CACHE / version / name, package / name)
-    (package / "inputs.json").write_text(
-        json.dumps(
-            {
-                "r8_commit": lock["profiles"][version]["commit"],
-                "api_database": lock["data"],
-                "runtime": lock["runtime"] + lock["compile"],
-            },
-            indent=2,
-        )
-        + "\n"
-    )
     epoch = lock["profiles"][version]["source_epoch"]
     with (
         (dist / f"{package.name}.tar.gz").open("wb") as stream,

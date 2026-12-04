@@ -54,14 +54,11 @@ jobs:
           shopt -s nullglob
           packages=(out/dist/aosstudio-r8-*.tar.gz out/dist/aosstudio-r8-*-agp.jar)
           test "${#packages[@]}" -gt 0
-          assets=()
           for asset in "${packages[@]}"; do
             test -s "$asset"
-            nightly="out/dist/aosstudio-r8-nightly-${asset#out/dist/aosstudio-r8-}"
-            mv -- "$asset" "$nightly"
-            assets+=("$nightly")
+            [[ ${asset##*/} != *-nightly* ]]
           done
-          printf '%s\n' 'assets<<EOF' "${assets[@]}" 'EOF' >> "$GITHUB_OUTPUT"
+          printf '%s\n' 'assets<<EOF' "${packages[@]}" 'EOF' >> "$GITHUB_OUTPUT"
 
       - name: Publish Nightly release
         uses: aosstudio/build-common/actions/publish-nightly@ab761ec845b8f3f53558e25462e55ee77c2f4505

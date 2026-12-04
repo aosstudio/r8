@@ -8,7 +8,7 @@ make build
 make verify
 ```
 
-The first build fetches and verifies the inputs in [the lock file](../locks/inputs.json). `make fetch` populates the cache separately. The R8 source commits, dependencies, compiler tools and JDK archive are pinned. The JDK nightly URL is mutable. If GitHub replaces that asset and its digest changes, review the new release before updating the pin.
+The first build fetches and verifies the inputs in [the lock file](../locks/inputs.json). `make fetch` populates the cache separately. The R8 source commits, dependencies, compiler tools and JDK archive are pinned. The input lock stays in the repository. If the locked JDK download is unavailable or its digest changes, verify the current release and update the pin.
 
 The `build-common` submodule supplies the verified downloader and Make checks. Local builds and CI use the revision recorded by the R8 checkout.
 
@@ -21,6 +21,6 @@ The standalone archive and its built JAR use the locked upstream commit timestam
 | `aosstudio-r8-9.5.28.tar.gz` | Standalone D8, R8 and Retrace launchers with their runtime JARs for SDK tools |
 | `aosstudio-r8-9.5.29-agp.jar` | Relocated R8 library for AGP 9.5.2. AGP supplies its Android tools dependencies. |
 
-The rolling Nightly release publishes both packages with the `aosstudio-r8-nightly-` prefix.
+The rolling Nightly release at tag `latest` publishes both packages under the filenames above and replaces assets with matching names. If a locked R8 download is missing or its digest changes, verify the current asset and update the consumer's lock.
 
 The verification checks the packaged API database and exercises D8, R8 and Retrace in both packages. For static checks, install ShellCheck and the Python lint dependencies listed in `build-common/ci/lint-requirements.txt` and run `make check`. The pinned lint wheels target Linux x86-64 and CPython 3.14.
