@@ -3,7 +3,7 @@
   "jdk": {
     "filename": "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
     "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
-    "sha256": "2fdcd9dbbba6c80dfd9a96422ce6efefa6b84d2dfb04ff01e59e072872afe9d5",
+    "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
     "license": "GPL-2.0-only WITH Classpath-exception-2.0"
   },
   "data": {
