@@ -41,7 +41,7 @@ for version in $versions; do
     cli="$PWD/aosstudio-r8-$version"
     jar="$cli/lib/r8-$version.jar"
   fi
-  "$python" "$root/scripts/package_r8.py" verify "$jar"
+  "$python" "$root/scripts/package_r8.py" verify "$jar" "$version"
 
   for tool in d8 r8 retrace; do
     run_tool "$tool" --version | grep -F " $version "
@@ -72,5 +72,9 @@ for version in $versions; do
   run_tool r8 --release --min-api 21 --lib "$JAVA_HOME" --output dex \
     --pg-conf "$root/tests/keep.pro" "$work/input.jar"
   [[ $(head -c 3 dex/classes.dex) == dex ]]
+  if [[ -z "$cli" ]] && grep -aFq '"sha-1":"engineering"' dex/classes.dex; then
+    printf 'The AGP distribution emitted an engineering DEX marker\n' >&2
+    exit 1
+  fi
   printf 'R8 %s verified\n' "$version"
 done

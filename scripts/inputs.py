@@ -45,7 +45,6 @@ class Lock(TypedDict):
     data: Artifact
     protoc: Artifact
     runtime: list[Artifact]
-    compile: list[Artifact]
     kotlin: list[Artifact]
     profiles: dict[str, Profile]
 
@@ -111,12 +110,7 @@ def main() -> None:
         print(CACHE / "compiler" / lock["protoc"]["filename"])
         print(
             os.pathsep.join(
-                str(CACHE / group / entry["filename"])
-                for group, entries in (
-                    ("runtime", lock["runtime"]),
-                    ("compile", lock["compile"]),
-                )
-                for entry in entries
+                str(CACHE / "runtime" / entry["filename"]) for entry in lock["runtime"]
             )
         )
         print(
@@ -142,7 +136,7 @@ def main() -> None:
             pool.submit(fetch_artifact, lock["data"], "data"),
             pool.submit(fetch_artifact, lock["protoc"], "compiler"),
         ]
-        for group in ("runtime", "compile", "kotlin"):
+        for group in ("runtime", "kotlin"):
             entries = lock[group]
             jobs.extend(pool.submit(fetch_artifact, entry, group) for entry in entries)
         for version, profile in lock["profiles"].items():
