@@ -19,7 +19,7 @@ The standalone archive and its built JAR use the locked upstream commit timestam
 | Output under `out/dist/` | Use |
 | --- | --- |
 | `aosstudio-r8-9.5.28.tar.gz` | Standalone D8, R8 and Retrace launchers with their runtime JARs for SDK tools |
-| `aosstudio-r8-9.5.29-agp.jar` | Relocated R8 library for AGP 9.5.2. AGP supplies its Android tools dependencies. |
+| `aosstudio-r8-9.5.29-agp.jar` | Relocated R8 library for AGP with its own Android resource shrinker dependencies and the locked R8 source revision. |
 
 The rolling Nightly release at tag `latest` publishes both packages under the filenames above and replaces assets with matching names. If a locked R8 download is missing or its digest changes, verify the current asset and update the consumer's lock.
 

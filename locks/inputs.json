@@ -208,9 +208,7 @@
       "license": "Apache-2.0",
       "sha256": "d2ad6ddec6da2ae142a8fe3af2f2529f3fbf77852e2db7ff261ad7b924b119fa",
       "url": "https://dl.google.com/dl/android/maven2/com/android/zipflinger/9.0.0/zipflinger-9.0.0.jar"
-    }
-  ],
-  "compile": [
+    },
     {
       "filename": "aapt2-proto-9.1.0-alpha09-14792394.jar",
       "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2-proto/9.1.0-alpha09-14792394/aapt2-proto-9.1.0-alpha09-14792394.jar",

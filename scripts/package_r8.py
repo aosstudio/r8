@@ -79,11 +79,10 @@ def standalone(version: str, source: Path, lock: Lock, dist: Path) -> None:
     runtime = package / "lib/r8-runtime"
     runtime.mkdir(parents=True)
     shutil.copyfile(source, package / "lib" / source.name)
-    for group in ("runtime", "compile"):
-        for entry in lock[group]:
-            shutil.copyfile(
-                CACHE / group / entry["filename"], runtime / entry["filename"]
-            )
+    for entry in lock["runtime"]:
+        shutil.copyfile(
+            CACHE / "runtime" / entry["filename"], runtime / entry["filename"]
+        )
     bin_dir = package / "bin"
     bin_dir.mkdir()
     for name, classname in CLI.items():
@@ -114,6 +113,17 @@ def relocate(version: str, source: Path, lock: Lock, dist: Path) -> None:
     entries: set[str] = set()
     stamp = datetime.fromtimestamp(lock["profiles"][version]["source_epoch"], UTC)
     with ZipFile(deps, "w") as jar:
+        # Without release metadata R8 writes an engineering marker into DEX and maps.
+        commit = lock["profiles"][version]["commit"]
+        write_jar_entry(
+            jar,
+            "r8-version.properties",
+            (
+                f"version.sha={commit}\nversion.version={version}\n"
+                "releaser=AOSStudio\nversion-file.version.code=1\n"
+            ).encode(),
+            stamp,
+        )
         for entry in lock["runtime"]:
             with ZipFile(CACHE / "runtime" / entry["filename"]) as library:
                 for name in sorted(library.namelist()):
@@ -181,11 +191,18 @@ def main() -> None:
             if sha256(jar.read(DATABASE)).hexdigest() != lock["api_database_sha256"]:
                 raise ValueError("The packaged API database changed")
             jar.getinfo("META-INF/aosstudio/r8/LICENSE")
-            if Path(jar.filename or "").name.endswith("-agp.jar"):
+            profile = lock["profiles"][sys.argv[3]]
+            if "build.gradle.kts" in profile["files"]:
+                metadata = jar.read("r8-version.properties").decode().splitlines()
+                if f"version.sha={profile['commit']}" not in metadata:
+                    raise ValueError("The packaged R8 source revision is incorrect")
                 jar.getinfo(
                     "com/android/tools/r8/com/google/common/collect/ImmutableList.class"
                 )
                 jar.getinfo("com/android/tools/r8/org/objectweb/asm/ClassReader.class")
+                jar.getinfo(
+                    "com/android/tools/r8/com/android/resources/ResourceType.class"
+                )
         return
     version, output = sys.argv[1:]
     dist = Path(output)
