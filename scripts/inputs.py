@@ -33,6 +33,7 @@ class Source(TypedDict):
 
 
 class Profile(TypedDict):
+    asset: str
     commit: str
     source_epoch: int
     modules: dict[str, Source]

@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: R8 version (9.5.28 standalone, 9.5.29 for AGP)
+        type: choice
+        required: true
+        options:
+          - '9.5.28'
+          - '9.5.29'
+      build_revision:
+        description: AOSStudio build revision for this R8 version
+        required: true
+        type: string
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    concurrency:
+      group: nightly-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select the locked R8 package
+        id: metadata
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          jq -er --arg version "$VERSION" '
+            .profiles[$version]
+            | select(.asset == "aosstudio-r8-\($version).tar.gz" or .asset == "aosstudio-r8-\($version)-agp.jar")
+            | "assets=\(.asset)", "notes=[R8 source](https://r8.googlesource.com/r8/+/\(.commit))"
+          ' locks/inputs.json >> "$GITHUB_OUTPUT"
+
+      - name: Publish versioned release
+        uses: aosstudio/build-common/actions/publish-versioned@d0fc4e88eeca2369bfb763ca95436d5e2121fc2c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          version: ${{ inputs.version }}
+          build_revision: ${{ inputs.build_revision }}
+          assets: ${{ steps.metadata.outputs.assets }}
+          notes: ${{ steps.metadata.outputs.notes }}

@@ -2,7 +2,7 @@
   "api_database_sha256": "436860bce63a372992de906bea557cbc0f046fd1bd6abc0cd225839015ee5800",
   "jdk": {
     "filename": "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
-    "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+    "url": "https://github.com/aosstudio/jdk/releases/download/v21.0.13.1%2B2-1/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
     "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
     "license": "GPL-2.0-only WITH Classpath-exception-2.0"
   },
@@ -280,6 +280,7 @@
   ],
   "profiles": {
     "9.5.28": {
+      "asset": "aosstudio-r8-9.5.28.tar.gz",
       "commit": "97ed571c957ff206409ad11f06f4e35ed4cc0208",
       "source_epoch": 1792420295,
       "modules": {
@@ -320,6 +321,7 @@
       }
     },
     "9.5.29": {
+      "asset": "aosstudio-r8-9.5.29-agp.jar",
       "commit": "5a601911729a8d0aad8c41580cabed9126d0afc9",
       "source_epoch": 1793702141,
       "modules": {

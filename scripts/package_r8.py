@@ -99,7 +99,7 @@ def standalone(version: str, source: Path, lock: Lock, dist: Path) -> None:
         shutil.copyfile(CACHE / version / name, package / name)
     epoch = lock["profiles"][version]["source_epoch"]
     with (
-        (dist / f"{package.name}.tar.gz").open("wb") as stream,
+        (dist / lock["profiles"][version]["asset"]).open("wb") as stream,
         GzipFile(
             filename="", mode="wb", fileobj=stream, mtime=0, compresslevel=6
         ) as gzip,
@@ -158,7 +158,7 @@ def relocate(version: str, source: Path, lock: Lock, dist: Path) -> None:
             *(str(CACHE / "runtime" / entry["filename"]) for entry in lock["runtime"]),
         ]
     )
-    target = dist / f"aosstudio-r8-{version}-agp.jar"
+    target = dist / lock["profiles"][version]["asset"]
     subprocess.run(
         [
             str(JDK / "bin/java"),
@@ -192,7 +192,7 @@ def main() -> None:
                 raise ValueError("The packaged API database changed")
             jar.getinfo("META-INF/aosstudio/r8/LICENSE")
             profile = lock["profiles"][sys.argv[3]]
-            if "build.gradle.kts" in profile["files"]:
+            if profile["asset"].endswith("-agp.jar"):
                 metadata = jar.read("r8-version.properties").decode().splitlines()
                 if f"version.sha={profile['commit']}" not in metadata:
                     raise ValueError("The packaged R8 source revision is incorrect")
@@ -207,7 +207,7 @@ def main() -> None:
     version, output = sys.argv[1:]
     dist = Path(output)
     source = source_jar(version, lock)
-    if "build.gradle.kts" in lock["profiles"][version]["files"]:
+    if lock["profiles"][version]["asset"].endswith("-agp.jar"):
         relocate(version, source, lock, dist)
     else:
         standalone(version, source, lock, dist)
